@@ -7,6 +7,8 @@ const { where } = require("sequelize");
 const register = async (data) => {
   const user = await User.create({
     ...data,
+    username: data.email?.split("@")[0],
+
     password: await hash(data.password),
     first_name: data.first_name,
     last_name: data.last_name,

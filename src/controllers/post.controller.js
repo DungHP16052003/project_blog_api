@@ -37,9 +37,12 @@ exports.getBySlug = async (req, res) => {
   }
 };
 
-exports.getByUserId = async (req, res) => {
+exports.getByUsername = async (req, res) => {
   try {
-    const posts = await postsService.getByUserId(req.params.user_id, req.user);
+    const username = req.params.username;
+    const currentUser = req.user || null;
+    const posts = await postsService.getByUsername(username, currentUser);
+
     response.success(res, 200, posts);
   } catch (error) {
     response.error(res, 500, "Lỗi khi lấy posts của user");
@@ -67,19 +70,14 @@ exports.getRelatedPosts = async (req, res) => {
   }
 };
 
-exports.getBookmarkedPosts = async (req, res) => {
+exports.getListByUserId = async (req, res) => {
   try {
-    console.log("Getting bookmarks for user:", req.user?.id); // Debug log
+    console.log("Controller - req.user:", req.user);
 
-    if (!req.user) {
-      return response.error(res, 401, "Bạn cần đăng nhập");
-    }
-
-    const posts = await postsService.getBookMarkPost(req.user);
+    const posts = await postsService.getBookmarkedPostsByUser(req.user);
     response.success(res, 200, posts);
-  } catch (error) {
-    console.error("Controller error:", error.message);
-    response.error(res, 500, error.message || "Lỗi khi lấy danh sách bookmark");
+  } catch (err) {
+    response.error(res, 400, err.message);
   }
 };
 // ✅ SỬA: toggleLike - trả về đúng format

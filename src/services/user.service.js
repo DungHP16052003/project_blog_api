@@ -15,53 +15,48 @@ class UsersService {
     return user;
   }
 
-  async getUserByUsername(username, currentUser = null) {
-    try {
-      const user = await UsersService.findOne({
-        where: {
-          username,
-        },
-        include: [
-          {
-            model: UserSetting,
-            as: "settings",
-            required: false,
-          },
-          {
-            model: User,
-            as: "followers",
-            attributes: ["id"],
-          },
-        ],
-      });
+  // async getUserById(id, currentUser = null) {
+  //   try {
+  //     const user = await User.findOne({
+  //       where: {
+  //         id, // 👈 đổi từ username → id
+  //       },
+  //       include: [
+  //         {
+  //           model: User,
+  //           as: "followers",
+  //           attributes: ["id"],
+  //         },
+  //       ],
+  //     });
 
-      if (!user) {
-        throw new Error("User does not exist");
-      }
-      const result = this.canUserViewProfile(currentUser, user, followerIds);
+  //     if (!user) {
+  //       throw new Error("User does not exist");
+  //     }
 
-      if (!result.canView) {
-        console.log(result);
+  //     const followerIds = user?.followers.map((item) => item.id);
 
-        return {
-          id: user.id,
-          username: user.username,
-          title: user.title,
-          avatar: user.avatar,
-          fullname: user.fullname,
-          canView: false,
-          type: result.type,
-          follower_count: user.follower_count,
-          following_count: user.following_count,
-        };
-      }
+  //     const result = this.canUserViewProfile(currentUser, user, followerIds);
 
-      // Trả về user data nếu có quyền xem
-      return user;
-    } catch (error) {
-      throw error;
-    }
-  }
+  //     if (!result.canView) {
+  //       return {
+  //         id: user.id,
+  //         username: user.username,
+  //         title: user.title,
+  //         avatar: user.avatar,
+  //         fullname: user.fullname,
+  //         canView: false,
+  //         type: result.type,
+  //         follower_count: user.follower_count,
+  //         following_count: user.following_count,
+  //       };
+  //     }
+
+  //     return user;
+  //   } catch (error) {
+  //     throw error;
+  //   }
+  // }
 
   async checkFollowing(currentUser, userId) {
     if (!currentUser)

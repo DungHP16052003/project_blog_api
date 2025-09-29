@@ -1,3 +1,5 @@
+const { PassThrough } = require("nodemailer/lib/xoauth2");
+
 // src/models/message.model.js
 module.exports = (sequelize, DataTypes) => {
   const Conversation = sequelize.define(
@@ -24,9 +26,11 @@ module.exports = (sequelize, DataTypes) => {
   );
 
   Conversation.associate = (db) => {
-    Conversation.belongsTo(db.User, {
-      foreignKey: "created_at",
-      as: "creator",
+    Conversation.belongsToMany(db.User, {
+      through: "user_conversation",
+      foreignKey: "conversation_id",
+      otherKey: "user_id",
+      as: "participants",
     });
     Conversation.hasMany(db.Message, {
       foreignKey: "conversation_id",

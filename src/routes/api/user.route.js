@@ -6,6 +6,5 @@ const router = express.Router();
 
 addResourceLoaders(router, ["user"]);
 
-router.get("/:username", checkAuth, userController.getUserByUsername);
-
+// router.get("/id/:id", checkAuth, userController.getUserById);
 module.exports = router;

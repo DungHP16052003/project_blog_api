@@ -210,66 +210,70 @@ class PostsService {
     }
   }
 
-  async getByUserId(user_id, currentUser) {
-    const posts = await Post.findAll({
-      where: {
-        id: user_id,
-        status: "published",
-        publish_at: {
-          [Op.lte]: new Date(),
-        },
-      },
-      include: [
-        { model: Topic, as: "topics" },
-        {
-          model: User,
-          as: "users",
-          attributes: [
-            "id",
-            "avatar",
-            "username",
-            "fullname",
-            "first_name",
-            "last_name",
-          ],
-        },
-        {
-          model: User,
-          as: "usersBookmarked",
-          attributes: ["id"],
-        },
-        {
-          model: Like,
-          as: "likes",
-          attributes: ["user_id"],
-          required: false,
-        },
-      ],
-    });
+  async getByUsername(username, currentUser) {
+    try {
+      console.log("🔎 Service - getByUsername username:", username);
 
-    // Kiểm tra xem user có tồn tại không (optional)
-    if (posts.length === 0) {
-      // Có thể kiểm tra user tồn tại
-      const userExists = await User.findByPk(userId);
-      if (!userExists) {
+      // tìm user theo username
+      const user = await User.findOne({ where: { username } });
+      if (!user) {
+        console.warn("⚠️ User not found:", username);
         throw new Error("User not found");
       }
+
+      console.log("✅ Found user:", user.id);
+
+      // lấy posts
+      const posts = await Post.findAll({
+        where: {
+          user_id: user.id,
+          status: "published",
+          published_at: { [Op.lte]: new Date() }, // tên cột đúng
+        },
+        include: [
+          { model: Topic, as: "topics" },
+          {
+            model: User,
+            as: "user", // alias đúng với Post.belongsTo(User, { as: "user" })
+            attributes: ["id", "avatar", "username", "first_name", "last_name"],
+          },
+          {
+            model: User,
+            as: "usersBookmarked",
+            attributes: ["id"],
+          },
+          {
+            model: Like,
+            as: "likes",
+            attributes: ["user_id"],
+            required: false,
+          },
+        ],
+      });
+
+      console.log("✅ Found posts:", posts.length);
+
+      return this.handleLikeAndBookmarkFlags(posts, currentUser || null);
+    } catch (err) {
+      console.error("❌ Service getByUsername error:", err.message);
+      throw err;
     }
-
-    return this.handleLikeAndBookmarkFlags(posts, currentUser);
   }
-  async getBookMarkPost(currentUser) {
-    try {
-      if (!currentUser) throw new Error("Bạn cần đăng nhập");
 
-      console.log("Finding user with ID:", currentUser.id);
+  async getBookmarkedPostsByUser(currentUser) {
+    try {
+      console.log("Current user:", currentUser); // Debug
+
+      if (!currentUser)
+        throw new Error("You must be logged in to access this.");
+
       const user = await User.findByPk(currentUser.id, {
         include: [
           {
             model: Post,
             as: "bookmarkedPosts",
             through: {
-              attributes: ["id", "created_at", "post_id", "user_id"],
+              attributes: ["id", "createdAt", "post_id", "user_id"],
             },
             include: [
               {
@@ -286,31 +290,22 @@ class PostsService {
                 as: "usersBookmarked",
                 attributes: ["id"],
               },
-              {
-                model: Like,
-                as: "likes",
-                attributes: ["user_id"],
-                required: false,
-              },
             ],
           },
         ],
       });
 
-      if (!user) {
-        throw new Error("User không tồn tại");
-      }
-
+      console.log("Found user:", user ? "Yes" : "No"); // Debug
       console.log(
-        "User found, bookmarks count:",
-        user.bookmarkedPosts?.length || 0
-      ); // Debug log
+        "Bookmarked posts count:",
+        user?.bookmarkedPosts?.length || 0
+      ); // Debug
 
       const posts = user?.bookmarkedPosts || [];
       return this.handleLikeAndBookmarkFlags(posts, currentUser);
     } catch (error) {
-      console.error("Error in getBookMarkPost:", error);
-      throw error; // Re-throw để controller có thể catch
+      console.error("Service error:", error); // Debug
+      throw error;
     }
   }
   async getListMyPost(currentUser) {

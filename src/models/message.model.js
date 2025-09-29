@@ -2,34 +2,51 @@
 module.exports = (sequelize, DataTypes) => {
   const Message = sequelize.define(
     "Message",
+
     {
-      content: {
-        type: DataTypes.TEXT,
-        allowNull: false,
-      },
-      conversation_id: {
-        type: DataTypes.INTEGER,
-        allowNull: false,
-        references: {
-          model: "conversations",
-          key: "id",
-        },
-      },
-      sender_id: {
-        type: DataTypes.INTEGER,
+      user_id: {
+        type: DataTypes.INTEGER({
+          unsigned: true,
+        }),
         allowNull: false,
         references: {
           model: "users",
           key: "id",
         },
+        onUpdate: "CASCADE",
+        onDelete: "CASCADE",
       },
-      message_type: {
-        type: DataTypes.ENUM("text", "image", "file"),
+      conversation_id: {
+        type: DataTypes.INTEGER({
+          unsigned: true,
+        }),
+        allowNull: false,
+        references: {
+          model: "conversations",
+          key: "id",
+        },
+        onUpdate: "CASCADE",
+        onDelete: "CASCADE",
+      },
+      type: {
+        type: DataTypes.STRING(50),
         defaultValue: "text",
       },
-      is_read: {
-        type: DataTypes.BOOLEAN,
-        defaultValue: false,
+      content: {
+        type: DataTypes.TEXT,
+        defaultValue: null,
+      },
+      deleted_at: {
+        type: DataTypes.DATE,
+        defaultValue: null,
+      },
+      created_at: {
+        type: DataTypes.DATE,
+        allowNull: false,
+      },
+      updated_at: {
+        type: DataTypes.DATE,
+        allowNull: false,
       },
     },
     {
@@ -49,8 +66,8 @@ module.exports = (sequelize, DataTypes) => {
 
     if (db.User) {
       Message.belongsTo(db.User, {
-        foreignKey: "sender_id",
-        as: "sender",
+        foreignKey: "user_id",
+        as: "user",
       });
     }
   };

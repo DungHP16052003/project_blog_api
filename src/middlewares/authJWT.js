@@ -1,17 +1,31 @@
-const response = require('@/utils/response');
-const { verifyToken } = require('@/utils/token');
+const jwtService = require("@/services/jwt.service");
+const response = require("@/utils/response");
+const { User } = require("@/models");
 
-module.exports = (req, res, next) => {
-  const token = req.cookies.token;
-  if (!token) {
-    return response.error(res, 401, 'Ban chua dang nhap hoặc đăng ký');
+const authMiddleware = async (req, res, next) => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return response.error(res, 401, "Access token missing");
   }
+
+  const token = authHeader.split(" ")[1];
 
   try {
-    const decoded = verifyToken(token);
-    req.user = decoded;
+    const decoded = jwtService.verifyAccessToken(token);
+    const userId = decoded?.userId;
+
+    if (!userId) {
+      throw new Error("id user ko hợp lệ");
+    }
+    const user = await User.findOne({
+      where: { id: userId },
+    });
+
+    req.user = user;
     next();
-  } catch (error) {
-    response.error(res, 401, 'Token khong hop le');
+  } catch (err) {
+    return response.error(res, 401, "Token không hợp lệ hoặc đã hết hạn");
   }
 };
+
+module.exports = authMiddleware;
